@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Water Management System — RO Plant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+  <!-- Top Navbar -->
+  <header class="bg-white shadow-sm sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">RO</div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">SMART WATER MANAGEMENT</h1>
+          <p class="text-xs text-slate-500">Live ThingSpeak Telemetry &amp; Predictive Maintenance</p>        </div>
+      </div>
+      <div class="text-right">
+        <span id="live-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live
+        </span>
+        <p id="last-updated" class="text-[11px] text-slate-400 mt-0.5">Waiting for data...</p>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (PC & Mobile Scrollable) -->
+    <nav class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto border-t border-slate-100 py-2 text-sm font-medium">
+      <button onclick="showTab('overview')" class="tab-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white" data-tab="overview">Overview</button>
+      <button onclick="showTab('mgf')" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100" data-tab="mgf">MGF</button>
+      <button onclick="showTab('micron')" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100" data-tab="micron">Micron Filter</button>
+      <button onclick="showTab('ro')" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100" data-tab="ro">RO Membrane</button>
+      <button onclick="showTab('predictions')" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100" data-tab="predictions">AI Predictions</button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 space-y-6">
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-content space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Raw Inlet Flow (MGF)</p>
+          <p id="ov-inlet-flow" class="text-2xl font-bold text-blue-600 mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Permeate Flow (RO)</p>
+          <p id="ov-perm-flow" class="text-2xl font-bold text-emerald-600 mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Outlet TDS</p>
+          <p id="ov-out-tds" class="text-2xl font-bold text-indigo-600 mt-1">-- ppm</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Micron RUL (AI)</p>
+          <p id="ov-rul" class="text-2xl font-bold text-amber-600 mt-1">-- days</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Plant Flow Continuity (LPH)</h2>
+        <canvas id="overviewFlowChart" height="100"></canvas>
+      </div>
+    </section>
+
+    <!-- MGF TAB -->
+    <section id="tab-mgf" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Inlet Flow</p>
+          <p id="mgf-qin" class="text-xl font-bold mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Inlet Turbidity</p>
+          <p id="mgf-turb" class="text-xl font-bold mt-1">-- NTU</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">MGF Pressure Drop</p>
+          <p id="mgf-dp" class="text-xl font-bold text-blue-600 mt-1">-- bar</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Outlet Flow</p>
+          <p id="mgf-qout" class="text-xl font-bold mt-1">-- LPH</p>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">MGF Pressure Drop Trend (bar)</h2>
+        <canvas id="mgfChart" height="100"></canvas>
+      </div>
+    </section>
+
+    <!-- MICRON FILTER TAB -->
+    <section id="tab-micron" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Micron Pressure Drop</p>
+          <p id="mic-dp" class="text-xl font-bold text-rose-600 mt-1">-- bar</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Micron Outlet Flow</p>
+          <p id="mic-qout" class="text-xl font-bold mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Predicted Cycle Life</p>
+          <p id="mic-life" class="text-xl font-bold text-blue-600 mt-1">-- days</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Predicted RUL</p>
+          <p id="mic-rul" class="text-xl font-bold text-emerald-600 mt-1">-- days</p>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Micron Pressure Drop Trend (bar)</h2>
+        <canvas id="micronChart" height="100"></canvas>
+      </div>
+    </section>
+
+    <!-- RO MEMBRANE TAB -->
+    <section id="tab-ro" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Membrane ΔP</p>
+          <p id="ro-dp" class="text-xl font-bold text-purple-600 mt-1">-- bar</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Permeate Flow</p>
+          <p id="ro-perm" class="text-xl font-bold text-emerald-600 mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Reject Flow</p>
+          <p id="ro-rej" class="text-xl font-bold text-amber-600 mt-1">-- LPH</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Outlet Turbidity</p>
+          <p id="ro-turb" class="text-xl font-bold mt-1">-- NTU</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500">Outlet TDS</p>
+          <p id="ro-tds" class="text-xl font-bold text-blue-600 mt-1">-- ppm</p>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">RO Permeate vs Reject Flow (LPH)</h2>
+        <canvas id="roChart" height="100"></canvas>
+      </div>
+    </section>
+
+    <!-- AI PREDICTIONS TAB -->
+    <section id="tab-predictions" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Daily End-of-Shift ML Predictions (PostgreSQL)</h2>
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-600 border-b">
+            <tr>
+              <th class="p-2">Date</th>
+              <th class="p-2">Day in Cycle</th>
+              <th class="p-2">Predicted Cycle Life</th>
+              <th class="p-2">Predicted RUL</th>
+              <th class="p-2">Avg ΔP (bar)</th>
+              <th class="p-2">Avg Flow (LPH)</th>
+              <th class="p-2">Status</th>
+            </tr>
+          </thead>
+          <tbody id="predictions-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let charts = {};
+
+    function showTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "tab-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white";
+        } else {
+          btn.className = "tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function updateChart(canvasId, labels, datasets, decimals = 2) {
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (charts[canvasId]) {
+        charts[canvasId].data.labels = labels;
+        charts[canvasId].data.datasets = datasets;
+        charts[canvasId].update("none");
+      } else {
+        charts[canvasId] = new Chart(ctx, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top" },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(decimals)}`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { maxTicksLimit: 8 } },
+              y: {
+                ticks: {
+                  callback: (val) => Number(val).toFixed(decimals)
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    async function fetchDashboardData() {
+      try {
+        const [latestRes, historyRes] = await Promise.all([
+          fetch("/api/latest"),
+          fetch("/api/history?limit=40")
+        ]);
+        const latest = await latestRes.json();
+        const history = await historyRes.json();
+
+        const t = latest.telemetry;
+        const p = latest.prediction;
+
+        if (t) {
+          document.getElementById("last-updated").textContent = "Last reading: " + t.timestamp.replace("T", " ");
+          document.getElementById("ov-inlet-flow").textContent = t.inlet_flow_mgf + " LPH";
+          document.getElementById("ov-perm-flow").textContent = t.permeate_flow + " LPH";
+          document.getElementById("ov-out-tds").textContent = t.outlet_tds + " ppm";
+
+          document.getElementById("mgf-qin").textContent = t.inlet_flow_mgf + " LPH";
+          document.getElementById("mgf-turb").textContent = t.inlet_turbidity + " NTU";
+          document.getElementById("mgf-dp").textContent = Number(t.pressure_drop_mgf).toFixed(4) + " bar";          document.getElementById("mgf-qout").textContent = t.outlet_flow_mgf + " LPH";
+
+          document.getElementById("mic-dp").textContent = Number(t.micron_pressure_drop).toFixed(4) + " bar";
+          document.getElementById("mic-qout").textContent = t.outlet_flow_micron + " LPH";
+
+          document.getElementById("ro-dp").textContent = Number(t.pressure_drop_membrane).toFixed(4)     + " bar";
+          document.getElementById("ro-perm").textContent = t.permeate_flow + " LPH";
+          document.getElementById("ro-rej").textContent = t.reject_flow + " LPH";
+          document.getElementById("ro-turb").textContent = t.outlet_turbidity + " NTU";
+          document.getElementById("ro-tds").textContent = t.outlet_tds + " ppm";
+        }
+
+        if (p) {
+          document.getElementById("ov-rul").textContent = p.predicted_rul + " days";
+          document.getElementById("mic-life").textContent = p.predicted_cycle_life + " days";
+          document.getElementById("mic-rul").textContent = p.predicted_rul + " days";
+        }
+
+        const rows = history.telemetry || [];
+
+        // Generate fixed 09:00 to 17:00 (9 AM to 5 PM) labels at 15-min intervals
+        const labels = [];
+        for (let mins = 9 * 60; mins <= 17 * 60; mins += 15) {
+          const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+          const mm = String(mins % 60).padStart(2, "0");
+          labels.push(`${hh}:${mm}`);
+        }
+
+        // Helper to map incoming data onto the 33 shift slots (09:00 to 17:00)
+        const mapShift = (fn) => {
+          const maxSlots = 33;
+          const series = rows.slice(-maxSlots).map(fn);
+          while (series.length < maxSlots) series.push(null);
+          return series;
+        };
+
+        updateChart("overviewFlowChart", labels, [
+          { label: "MGF Inlet (LPH)", data: mapShift(r => r.inlet_flow_mgf), borderColor: "#2563eb", tension: 0.3 },
+          { label: "Micron Outlet (LPH)", data: mapShift(r => r.outlet_flow_micron), borderColor: "#f59e0b", tension: 0.3 },
+          { label: "RO Permeate (LPH)", data: mapShift(r => r.permeate_flow), borderColor: "#10b981", tension: 0.3 }
+        ]);
+
+        updateChart("mgfChart", labels, [
+          { label: "MGF ΔP (bar)", data: mapShift(r => r.pressure_drop_mgf), borderColor: "#2563eb", tension: 0.3 }
+        ], 4);
+
+        updateChart("micronChart", labels, [
+          { label: "Micron ΔP (bar)", data: mapShift(r => r.micron_pressure_drop), borderColor: "#e11d48", tension: 0.3 }
+        ], 4);
+
+        updateChart("roChart", labels, [
+          { label: "Permeate Flow (LPH)", data: mapShift(r => r.permeate_flow), borderColor: "#10b981", tension: 0.3 },
+          { label: "Reject Flow (LPH)", data: mapShift(r => r.reject_flow), borderColor: "#f59e0b", tension: 0.3 }
+        ]);
+
+        const preds = history.predictions || [];
+        const tbody = document.getElementById("predictions-table-body");
+        tbody.innerHTML = preds.slice().reverse().map(row => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-medium">${row.prediction_date}</td>
+            <td class="p-2">${row.day_in_cycle}</td>
+            <td class="p-2 font-semibold text-blue-600">${row.predicted_cycle_life} days</td>
+            <td class="p-2 font-semibold text-emerald-600">${row.predicted_rul} days</td>
+            <td class="p-2">${row.avg_day_dp}</td>
+            <td class="p-2">${row.avg_day_flow}</td>
+            <td class="p-2"><span class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">${row.filter_status}</span></td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        console.error("Dashboard fetch error:", err);
+      }
+    }
+
+    fetchDashboardData();
+    setInterval(fetchDashboardData, 15000); // Auto-refresh every 3 seconds
+  </script>
+</body>
+</html>
