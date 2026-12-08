@@ -73,9 +73,7 @@ def build_combined_data(limit: int = 50):
 
     for idx, p in enumerate(feeds_p):
         day_num = int(to_float(p.get("field1"), idx + 1))
-        micron_life = int(to_float(p.get("field2")))
         micron_rul = int(to_float(p.get("field3")))
-        mem_life = int(to_float(p.get("field4")))
         mem_rul = int(to_float(p.get("field5")))
 
         # Anchor the start date to the first ThingSpeak entry's date
@@ -93,10 +91,8 @@ def build_combined_data(limit: int = 50):
         prediction_rows.append({
             "prediction_date": sim_date,
             "day_in_cycle": day_num,
-            "predicted_cycle_life": micron_life,
             "predicted_rul": micron_rul,
             "filter_status": micron_status,
-            "membrane_cycle_life": mem_life,
             "membrane_rul": mem_rul,
             "membrane_status": mem_status,
         })
