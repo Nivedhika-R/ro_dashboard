@@ -188,14 +188,12 @@
             <tr class="bg-slate-100">
               <th class="p-2 border-r" rowspan="2">Date</th>
               <th class="p-2 border-r" rowspan="2">Day in Cycle</th>
-              <th class="p-2 text-center bg-amber-50 text-amber-800 border-r" colspan="3">Micron Filter</th>
-              <th class="p-2 text-center bg-purple-50 text-purple-800" colspan="3">RO Membrane</th>
+              <th class="p-2 text-center bg-amber-50 text-amber-800 border-r" colspan="2">Micron Filter</th>
+              <th class="p-2 text-center bg-purple-50 text-purple-800" colspan="2">RO Membrane</th>
             </tr>
             <tr class="bg-slate-50 text-xs text-slate-600">
-              <th class="p-2">Cycle Life</th>
               <th class="p-2">RUL</th>
               <th class="p-2 border-r">Status</th>
-              <th class="p-2">Cycle Life</th>
               <th class="p-2">RUL</th>
               <th class="p-2">Status</th>
             </tr>
@@ -353,10 +351,8 @@
           <tr class="hover:bg-slate-50">
             <td class="p-2 font-medium border-r">${row.prediction_date}</td>
             <td class="p-2 border-r">${row.day_in_cycle}</td>
-            <td class="p-2 font-semibold text-amber-700 bg-amber-50/30">${row.predicted_cycle_life} days</td>
             <td class="p-2 font-semibold text-amber-600 bg-amber-50/30">${row.predicted_rul} days</td>
             <td class="p-2 border-r bg-amber-50/30"><span class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">${row.filter_status}</span></td>
-            <td class="p-2 font-semibold text-purple-700 bg-purple-50/30">${row.membrane_cycle_life} days</td>
             <td class="p-2 font-semibold text-purple-600 bg-purple-50/30">${row.membrane_rul} days</td>
             <td class="p-2 bg-purple-50/30"><span class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">${row.membrane_status}</span></td>
           </tr>
